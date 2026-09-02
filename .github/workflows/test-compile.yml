@@ -1,7 +1,7 @@
 name: Test Toolchain Unmodified
 
 on:
-  workflow_dispatch: # Erlaubt es uns, den Build per Knopfdruck manuell zu starten
+  workflow_dispatch:
   push:
     branches: [ "master" ]
 
@@ -13,6 +13,11 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -21,11 +26,11 @@ jobs:
       - name: Install PlatformIO
         run: pip install --upgrade platformio
 
-      - name: Compile Unmodified Project
-        run: pio run
+      - name: Compile Only D1 Mini
+        run: pio run -e d1_mini # -e steht für Environment (Umgebung)
 
       - name: Save Firmware Binaries
         uses: actions/upload-artifact@v4
         with:
-          name: original-milight-firmware
-          path: .pio/build/*/*.bin
+          name: milight-d1-mini-firmware
+          path: .pio/build/d1_mini/*.bin
