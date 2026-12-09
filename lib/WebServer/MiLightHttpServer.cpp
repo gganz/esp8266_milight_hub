@@ -132,6 +132,18 @@ void MiLightHttpServer::begin() {
 
   server.clearBuilders();
 
+  server.onNotFound([this]() {
+    if (server.method() == HTTP_OPTIONS) {
+      server.sendHeader("Access-Control-Allow-Origin", "*");
+      server.sendHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+      server.sendHeader("Access-Control-Allow-Headers", "Content-Type");
+      server.send(204);
+    } else {
+      server.sendHeader("Access-Control-Allow-Origin", "*");
+      server.send(404, "text/plain", "Not Found");
+    }
+  });
+
   // set up web socket server
   wsServer.onEvent(
     [this](uint8_t num, WStype_t type, uint8_t * payload, size_t length) {
@@ -161,6 +173,7 @@ void MiLightHttpServer::on(const char *path, HTTPMethod method, THandlerFunction
 }
 
 void MiLightHttpServer::handleSystemPost(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   JsonObject requestBody = request.getJsonBody().as<JsonObject>();
 
   bool handled = false;
@@ -218,6 +231,7 @@ void MiLightHttpServer::onGroupDeleted(GroupDeletedHandler handler) {
 }
 
 void MiLightHttpServer::handleAbout(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   AboutHelper::generateAboutObject(request.response.json);
 
   if (this->aboutHandler) {
@@ -230,6 +244,7 @@ void MiLightHttpServer::handleAbout(RequestContext& request) {
 }
 
 void MiLightHttpServer::handleGetRadioConfigs(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   JsonArray arr = request.response.json.to<JsonArray>();
 
   for (size_t i = 0; i < MiLightRemoteConfig::NUM_REMOTES; i++) {
@@ -240,6 +255,7 @@ void MiLightHttpServer::handleGetRadioConfigs(RequestContext& request) {
 
 bool MiLightHttpServer::serveFile(const char* file, const char* contentType) {
   if (ProjectFS.exists(file)) {
+    server.sendHeader("Access-Control-Allow-Origin", "*");
     File f = ProjectFS.open(file, "r");
     server.streamFile(f, contentType);
     f.close();
@@ -264,6 +280,7 @@ void MiLightHttpServer::handleUpdateFile(const char* filename) {
 }
 
 void MiLightHttpServer::handleUpdateSettings(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   JsonObject parsedSettings = request.getJsonBody().as<JsonObject>();
 
   if (! parsedSettings.isNull()) {
@@ -276,6 +293,7 @@ void MiLightHttpServer::handleUpdateSettings(RequestContext& request) {
 }
 
 void MiLightHttpServer::handleUpdateSettingsPost(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   Settings::load(settings);
 
   if (this->settingsSavedHandler) {
@@ -356,6 +374,7 @@ void MiLightHttpServer::handleFirmwareUpload() {
 
 
 void MiLightHttpServer::handleListenGateway(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   bool listenAll = !request.pathVariables.hasBinding("type");
   size_t configIx = 0;
   std::shared_ptr<MiLightRadio> radio = NULL;
@@ -418,6 +437,7 @@ void MiLightHttpServer::handleListenGateway(RequestContext& request) {
 }
 
 void MiLightHttpServer::sendGroupState(bool allowAsync, BulbId& bulbId, RichHttp::Response& response) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   bool blockOnQueue = server.arg("blockOnQueue").equalsIgnoreCase("true");
   bool normalizedFormat = server.arg("fmt").equalsIgnoreCase("normalized");
 
@@ -478,6 +498,7 @@ void MiLightHttpServer::handleGetGroup(RequestContext& request) {
 }
 
 void MiLightHttpServer::handleDeleteGroup(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   const char* _deviceId = request.pathVariables.get("device_id");
   uint8_t _groupId = atoi(request.pathVariables.get(GroupStateFieldNames::GROUP_ID));
   const MiLightRemoteConfig* _remoteType = MiLightRemoteConfig::fromType(request.pathVariables.get("type"));
@@ -495,6 +516,7 @@ void MiLightHttpServer::handleDeleteGroup(RequestContext& request) {
 }
 
 void MiLightHttpServer::handleDeleteGroupAlias(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   const String alias = request.pathVariables.get("device_alias");
 
   auto it = settings.groupIdAliases.find(alias);
@@ -596,6 +618,7 @@ void MiLightHttpServer::handleUpdateGroup(RequestContext& request) {
   if (groupCount == 1) {
     sendGroupState(false, foundBulbId, request.response);
   } else {
+    server.sendHeader("Access-Control-Allow-Origin", "*");
     request.response.json["success"] = true;
   }
 }
@@ -609,6 +632,7 @@ void MiLightHttpServer::handleRequest(const JsonObject& request) {
 }
 
 void MiLightHttpServer::handleSendRaw(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   JsonObject requestBody = request.getJsonBody().as<JsonObject>();
   const MiLightRemoteConfig* config = MiLightRemoteConfig::fromType(request.pathVariables.get("type"));
 
@@ -690,6 +714,7 @@ void MiLightHttpServer::handleServe_P(const char* data, size_t length, const cha
   const size_t CHUNK_SIZE = 4096; 
 
   server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   server.sendHeader("Content-Encoding", "gzip");
   server.sendHeader("Cache-Control", "public, max-age=31536000");
   server.send(200, contentType);
@@ -717,6 +742,7 @@ void MiLightHttpServer::handleServe_P(const char* data, size_t length, const cha
 }
 
 void MiLightHttpServer::handleGetTransition(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   size_t id = atoi(request.pathVariables.get("id"));
   auto transition = transitions.getTransition(id);
 
@@ -730,6 +756,7 @@ void MiLightHttpServer::handleGetTransition(RequestContext& request) {
 }
 
 void MiLightHttpServer::handleDeleteTransition(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   size_t id = atoi(request.pathVariables.get("id"));
   bool success = transitions.deleteTransition(id);
 
@@ -742,6 +769,7 @@ void MiLightHttpServer::handleDeleteTransition(RequestContext& request) {
 }
 
 void MiLightHttpServer::handleListTransitions(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   auto current = transitions.getTransitions();
   JsonArray transitions = request.response.json.to<JsonObject>().createNestedArray(F("transitions"));
 
@@ -753,6 +781,7 @@ void MiLightHttpServer::handleListTransitions(RequestContext& request) {
 }
 
 void MiLightHttpServer::handleCreateTransition(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   JsonObject body = request.getJsonBody().as<JsonObject>();
 
   if (! body.containsKey(GroupStateFieldNames::DEVICE_ID)
@@ -794,6 +823,7 @@ void MiLightHttpServer::handleCreateTransition(RequestContext& request) {
 }
 
 void MiLightHttpServer::handleListAliases(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   uint8_t page = request.server.hasArg("page") ? request.server.arg("page").toInt() : 1;
 
   // at least 1 per page
@@ -834,6 +864,7 @@ void MiLightHttpServer::handleListAliases(RequestContext& request) {
 }
 
 void MiLightHttpServer::handleCreateAlias(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   JsonObject body = request.getJsonBody().as<JsonObject>();
 
   if (! body.containsKey(F("alias"))
@@ -870,6 +901,7 @@ void MiLightHttpServer::handleCreateAlias(RequestContext& request) {
 }
 
 void MiLightHttpServer::handleDeleteAlias(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   const size_t id = atoi(request.pathVariables.get("id"));
 
   if (settings.deleteAlias(id)) {
@@ -883,6 +915,7 @@ void MiLightHttpServer::handleDeleteAlias(RequestContext& request) {
 }
 
 void MiLightHttpServer::handleUpdateAlias(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   const size_t id = atoi(request.pathVariables.get("id"));
   auto alias = settings.findAliasById(id);
 
@@ -923,6 +956,7 @@ void MiLightHttpServer::handleUpdateAlias(RequestContext& request) {
 }
 
 void MiLightHttpServer::handleDeleteAliases(RequestContext &request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   // buffer current aliases so we can mark them all as deleted
   std::vector<GroupAlias> aliases;
   for (auto & alias : settings.groupIdAliases) {
@@ -945,6 +979,7 @@ void MiLightHttpServer::handleDeleteAliases(RequestContext &request) {
 }
 
 void MiLightHttpServer::handleUpdateAliases(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   // buffer current aliases so we can mark any that were removed as deleted
   std::vector<GroupAlias> aliases;
   for (auto & alias : settings.groupIdAliases) {
@@ -974,6 +1009,7 @@ void MiLightHttpServer::saveSettings() {
 }
 
 void MiLightHttpServer::handleRestoreBackup(RequestContext &request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   File backupFile = ProjectFS.open(BACKUP_FILE, "r");
   auto status = BackupManager::restoreBackup(settings, backupFile);
 
@@ -987,6 +1023,7 @@ void MiLightHttpServer::handleRestoreBackup(RequestContext &request) {
 }
 
 void MiLightHttpServer::handleCreateBackup(RequestContext &request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   File backupFile = ProjectFS.open(BACKUP_FILE, "w");
 
   if (!backupFile) {
@@ -1012,6 +1049,7 @@ void MiLightHttpServer::handleListGroups() {
   this->stateStore->flush();
 
   server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   server.send(200, "application/json");
 
   StaticJsonDocument<1024> stateBuffer;
@@ -1060,6 +1098,7 @@ void MiLightHttpServer::handleListGroups() {
 }
 
 void MiLightHttpServer::handleBatchUpdateGroups(RequestContext& request) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   JsonArray body = request.getJsonBody().as<JsonArray>();
 
   if (body.size() == 0) {
